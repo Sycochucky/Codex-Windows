@@ -29,10 +29,7 @@ $themeSubtle = [System.Drawing.Color]::FromArgb(174, 188, 208)
 $themeDanger = [System.Drawing.Color]::FromArgb(196, 76, 76)
 
 function Get-DefaultWorkspaces {
-  @(
-    "C:\Users\$env:USERNAME\source\repos\Drop tool",
-    "C:\Users\$env:USERNAME\source\repos\Shiaya Grade Tool"
-  )
+  @()
 }
 
 function Get-RealWorkspaceRoots {
