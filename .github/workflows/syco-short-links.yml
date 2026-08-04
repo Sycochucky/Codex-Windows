@@ -1,0 +1,64 @@
+name: Generate Syco Connections short links
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - .github/workflows/syco-short-links.yml
+
+permissions:
+  contents: write
+
+jobs:
+  shorten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Create redundant public short links
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: codex/syco-download-bridge
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk='https://github.com/Sycochucky/Codex-Windows/releases/download/syco-connections-temp-bridge/SycoConnections-Android-v0.1.0-alpha-qa.apk'
+          windows='https://github.com/Sycochucky/Codex-Windows/releases/download/syco-connections-temp-bridge/SycoConnections-WindowsHost-v0.1.0-alpha.zip'
+
+          isgd() {
+            curl -fsS --get --data-urlencode "url=$1" 'https://is.gd/create.php?format=simple'
+          }
+          tiny() {
+            curl -fsS --get --data-urlencode "url=$1" 'https://tinyurl.com/api-create.php'
+          }
+
+          apk_isgd="$(isgd "$apk")"
+          windows_isgd="$(isgd "$windows")"
+          apk_tiny="$(tiny "$apk")"
+          windows_tiny="$(tiny "$windows")"
+
+          jq -n \
+            --arg apk_isgd "$apk_isgd" \
+            --arg windows_isgd "$windows_isgd" \
+            --arg apk_tiny "$apk_tiny" \
+            --arg windows_tiny "$windows_tiny" \
+            --arg apk_sha256 '0ce9f58d1a43dd7491cc895df3de2a74992a5fb9e55f8e7722448cb18032ed1b' \
+            --arg windows_sha256 'c486702f65c26a3af7bcb34a94e0447073d733abccbd6d5dd2ec22a8ef751f72' \
+            '{apk:{isgd:$apk_isgd,tinyurl:$apk_tiny,sha256:$apk_sha256},windows:{isgd:$windows_isgd,tinyurl:$windows_tiny,sha256:$windows_sha256}}' \
+            > /tmp/syco-short-links.json
+
+          path='.ci-output/syco-short-links.json'
+          encoded="$(base64 -w0 /tmp/syco-short-links.json)"
+          existing_sha="$(gh api "repos/$GITHUB_REPOSITORY/contents/$path?ref=$BRANCH" --jq '.sha' 2>/dev/null || true)"
+          if [[ -n "$existing_sha" ]]; then
+            gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$path" \
+              -f message='temp: publish Syco short links [skip ci]' \
+              -f content="$encoded" \
+              -f branch="$BRANCH" \
+              -f sha="$existing_sha" >/dev/null
+          else
+            gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$path" \
+              -f message='temp: publish Syco short links [skip ci]' \
+              -f content="$encoded" \
+              -f branch="$BRANCH" >/dev/null
+          fi
