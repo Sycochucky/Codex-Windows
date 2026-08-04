@@ -66,7 +66,6 @@ jobs:
       - name: Replace temporary public prerelease
         env:
           GH_TOKEN: ${{ github.token }}
-          TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -76,7 +75,7 @@ jobs:
           fi
           gh release create "$tag" dist/* \
             --repo "$GITHUB_REPOSITORY" \
-            --target "$TARGET_SHA" \
+            --target "codex/syco-download-bridge" \
             --title "Temporary Syco Connections delivery bridge" \
             --notes "Temporary checksum-verified binary bridge for chat delivery." \
             --prerelease
