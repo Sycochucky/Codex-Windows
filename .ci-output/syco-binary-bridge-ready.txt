@@ -1,0 +1,4 @@
+ready=true
+tag=syco-connections-temp-bridge
+apk_sha256=0ce9f58d1a43dd7491cc895df3de2a74992a5fb9e55f8e7722448cb18032ed1b
+windows_sha256=c486702f65c26a3af7bcb34a94e0447073d733abccbd6d5dd2ec22a8ef751f72
