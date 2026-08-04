@@ -6,6 +6,12 @@ on:
       - codex/syco-download-bridge
     paths:
       - .github/workflows/syco-binary-bridge.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - .github/workflows/syco-binary-bridge.yml
+      - syco-download-bridge.html
 
 permissions:
   contents: write
@@ -60,6 +66,7 @@ jobs:
       - name: Replace temporary public prerelease
         env:
           GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -69,7 +76,7 @@ jobs:
           fi
           gh release create "$tag" dist/* \
             --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
+            --target "$TARGET_SHA" \
             --title "Temporary Syco Connections delivery bridge" \
             --notes "Temporary checksum-verified binary bridge for chat delivery." \
             --prerelease
