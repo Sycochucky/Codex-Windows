@@ -60,8 +60,8 @@ jobs:
             --output dist/SycoConnections-Android-v0.1.0-alpha-qa.apk
           curl --fail --location --retry 3 --retry-all-errors "$(cat windows.url)" \
             --output dist/SycoConnections-WindowsHost-v0.1.0-alpha.zip
-          echo "e9d129a6607da0a03ee94dbd526a6dfb9f9c4be7dff28dd097d4bf86686a93c9  dist/SycoConnections-Android-v0.1.0-alpha-qa.apk" | sha256sum -c -
-          echo "89552aa54f7833212ca509123283cc1724dfae0138ebaee31358cc588a567ed9  dist/SycoConnections-WindowsHost-v0.1.0-alpha.zip" | sha256sum -c -
+          echo "0ce9f58d1a43dd7491cc895df3de2a74992a5fb9e55f8e7722448cb18032ed1b  dist/SycoConnections-Android-v0.1.0-alpha-qa.apk" | sha256sum -c -
+          echo "c486702f65c26a3af7bcb34a94e0447073d733abccbd6d5dd2ec22a8ef751f72  dist/SycoConnections-WindowsHost-v0.1.0-alpha.zip" | sha256sum -c -
 
       - name: Replace temporary public prerelease
         env:
@@ -89,8 +89,8 @@ jobs:
           cat > .ci-output/syco-binary-bridge-ready.txt <<'EOF'
           ready=true
           tag=syco-connections-temp-bridge
-          apk_sha256=e9d129a6607da0a03ee94dbd526a6dfb9f9c4be7dff28dd097d4bf86686a93c9
-          windows_sha256=89552aa54f7833212ca509123283cc1724dfae0138ebaee31358cc588a567ed9
+          apk_sha256=0ce9f58d1a43dd7491cc895df3de2a74992a5fb9e55f8e7722448cb18032ed1b
+          windows_sha256=c486702f65c26a3af7bcb34a94e0447073d733abccbd6d5dd2ec22a8ef751f72
           EOF
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
