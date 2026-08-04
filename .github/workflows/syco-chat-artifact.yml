@@ -1,0 +1,44 @@
+name: Syco Connections chat delivery artifact
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - .github/workflows/syco-chat-artifact.yml
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download the verified public prerelease assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          base='https://github.com/Sycochucky/Codex-Windows/releases/download/syco-connections-temp-bridge'
+          curl --fail --location --retry 3 --retry-all-errors \
+            "$base/SycoConnections-Android-v0.1.0-alpha-qa.apk" \
+            --output dist/SycoConnections-Android-v0.1.0-alpha-qa.apk
+          curl --fail --location --retry 3 --retry-all-errors \
+            "$base/SycoConnections-WindowsHost-v0.1.0-alpha.zip" \
+            --output dist/SycoConnections-WindowsHost-v0.1.0-alpha.zip
+          echo '0ce9f58d1a43dd7491cc895df3de2a74992a5fb9e55f8e7722448cb18032ed1b  dist/SycoConnections-Android-v0.1.0-alpha-qa.apk' | sha256sum -c -
+          echo 'c486702f65c26a3af7bcb34a94e0447073d733abccbd6d5dd2ec22a8ef751f72  dist/SycoConnections-WindowsHost-v0.1.0-alpha.zip' | sha256sum -c -
+          cat > dist/SHA256SUMS.txt <<'EOF'
+          0ce9f58d1a43dd7491cc895df3de2a74992a5fb9e55f8e7722448cb18032ed1b  SycoConnections-Android-v0.1.0-alpha-qa.apk
+          c486702f65c26a3af7bcb34a94e0447073d733abccbd6d5dd2ec22a8ef751f72  SycoConnections-WindowsHost-v0.1.0-alpha.zip
+          EOF
+
+      - name: Upload connector-downloadable delivery artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SycoConnections-v0.1.0-alpha-delivery
+          path: dist
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
