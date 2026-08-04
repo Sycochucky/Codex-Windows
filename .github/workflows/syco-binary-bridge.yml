@@ -1,0 +1,92 @@
+name: Temporary Syco Connections binary bridge
+
+on:
+  push:
+    branches:
+      - codex/syco-download-bridge
+    paths:
+      - .github/workflows/syco-binary-bridge.yml
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: codex/syco-download-bridge
+
+      - name: Extract signed source URLs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class Links(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.links = []
+              def handle_starttag(self, tag, attrs):
+                  if tag == "a":
+                      href = dict(attrs).get("href")
+                      if href:
+                          self.links.append(href)
+
+          parser = Links()
+          parser.feed(Path("syco-download-bridge.html").read_text(encoding="utf-8"))
+          if len(parser.links) != 2:
+              raise SystemExit(f"Expected two links, found {len(parser.links)}")
+          Path("apk.url").write_text(parser.links[0], encoding="utf-8")
+          Path("windows.url").write_text(parser.links[1], encoding="utf-8")
+          PY
+
+      - name: Download and verify the CI outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          curl --fail --location --retry 3 --retry-all-errors "$(cat apk.url)" \
+            --output dist/SycoConnections-Android-v0.1.0-alpha-qa.apk
+          curl --fail --location --retry 3 --retry-all-errors "$(cat windows.url)" \
+            --output dist/SycoConnections-WindowsHost-v0.1.0-alpha.zip
+          echo "e9d129a6607da0a03ee94dbd526a6dfb9f9c4be7dff28dd097d4bf86686a93c9  dist/SycoConnections-Android-v0.1.0-alpha-qa.apk" | sha256sum -c -
+          echo "89552aa54f7833212ca509123283cc1724dfae0138ebaee31358cc588a567ed9  dist/SycoConnections-WindowsHost-v0.1.0-alpha.zip" | sha256sum -c -
+
+      - name: Replace temporary public prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="syco-connections-temp-bridge"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+          fi
+          gh release create "$tag" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Temporary Syco Connections delivery bridge" \
+            --notes "Temporary checksum-verified binary bridge for chat delivery." \
+            --prerelease
+
+      - name: Commit ready marker
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .ci-output
+          cat > .ci-output/syco-binary-bridge-ready.txt <<'EOF'
+          ready=true
+          tag=syco-connections-temp-bridge
+          apk_sha256=e9d129a6607da0a03ee94dbd526a6dfb9f9c4be7dff28dd097d4bf86686a93c9
+          windows_sha256=89552aa54f7833212ca509123283cc1724dfae0138ebaee31358cc588a567ed9
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .ci-output/syco-binary-bridge-ready.txt
+          git commit -m "temp: mark Syco binary bridge ready [skip ci]"
+          git push origin HEAD:codex/syco-download-bridge
